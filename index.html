@@ -225,6 +225,27 @@ body.ingame #brand{display:none}
 #bigj .bjb:hover,#bigj .bjb:focus-within{opacity:1}
 #bigj .bjb button{background:rgba(255,255,255,.12);box-shadow:none;background-image:none;color:#fff;padding:8px 14px;font-size:.95rem}
 #bigj .bjb button.on{background:var(--b);color:var(--kb,#1b1440)}
+/* ---- question type announcement + label (same colours every time, so players learn them) ---- */
+.kc{--kc:#4dabf7;--kt:#0b2530;text-align:center;background:var(--kc);color:var(--kt);border-radius:28px;padding:22px 16px 18px;margin:6vh auto 10px;max-width:640px;box-shadow:0 12px 34px rgba(0,0,0,.35);animation:pop .4s backwards}
+.k-one{--kc:#4dabf7;--kt:#082235}.k-any{--kc:#51cf66;--kt:#0b2a12}.k-all{--kc:#ffa94d;--kt:#3a1d00}.k-text{--kc:#cc5de8;--kt:#fff}
+.kc .kn{font-weight:800;opacity:.75;margin:0}
+.kc .ki{font-size:4.6rem;line-height:1.15;animation:bounce .6s backwards}
+.kc h1{font-size:clamp(1.9rem,7vw,2.6rem);margin:.1em 0;line-height:1.1}
+.kc .ks{font-size:1.2rem;font-weight:800;margin:.3em 0}
+.kc .kneed{display:inline-block;background:rgba(255,255,255,.55);color:#111;border-radius:20px;padding:4px 14px;font-weight:900}
+.kc .kbar{height:10px;border-radius:10px;background:rgba(0,0,0,.15);overflow:hidden;margin-top:14px}
+.kc .kbar i{display:block;height:100%;background:currentColor;opacity:.55;transform-origin:left;animation:drain linear forwards}
+.kc.kbig{max-width:1100px;padding:4vh 4vw}
+.kc.kbig .ki{font-size:clamp(5rem,14vh,10rem)}
+.kc.kbig h1{font-size:clamp(2.6rem,7vw,5.5rem)}
+.kc.kbig .ks{font-size:clamp(1.3rem,3vw,2.4rem)}
+.kc.kbig .kneed{font-size:clamp(1.1rem,2.4vw,1.8rem)}
+.kb{display:inline-flex;align-items:center;gap:6px;background:var(--kc);color:var(--kt);border-radius:22px;padding:6px 16px;font-weight:900;font-size:1.05rem;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+#host .kb{font-size:clamp(1.1rem,2vw,1.7rem);padding:8px 20px}
+/* ---- reference shown after a question ---- */
+.refc{display:flex;align-items:center;justify-content:center;gap:12px;max-width:900px;margin:14px auto;padding:14px 20px;border-radius:18px;background:#fff8e6;color:#3a2a10;font-weight:800;font-size:clamp(1.05rem,2.2vw,1.6rem);text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:pop .4s backwards}
+.refc>span:first-child{font-size:1.6em;flex:none}
+#play .refc{font-size:1.05rem}
 /* ---- v2.0: general look ---- */
 body{letter-spacing:.005em}
 h1,h2,h3{font-weight:900}
@@ -274,7 +295,7 @@ button{font-weight:800}
 </div>
 <div id="emo" hidden></div>
 <button id="sx" class="o s" hidden onclick="soloExit()">✕ Exit test</button>
-<div id="ver" translate="no">v2.2</div>
+<div id="ver" translate="no">v2.3</div>
 <main>
 <section id="menu" class="mid"></section>
 
@@ -754,14 +775,19 @@ function exp(id){
   a.download=(g.title.replace(/[^\w-]+/g,"_")||"quiz")+".quizzy.json";
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
+/* a question picture is either an uploaded image (data URL) or a https link to an image on the web */
+const IMGOK=u=>typeof u=="string"&&(/^data:image\//.test(u)||/^https:\/\/[^\s"'<>()\\]{4,600}$/.test(u));
+/* game settings a quiz can carry (remembered from the last time it was hosted, or set in a quiz file) */
+const CFGK={shuf:1,speed:1,lb:1,chart:1,part:1,hint:1,time:300,streak:1,pen:1,lim:100,auto:1,emo:1,max:1000,po:1,late:1,intro:10};
+function cleanCfg(c){if(!c||typeof c!="object")return undefined;const o={};for(const k in CFGK)if(k in c){const v=Math.round(+c[k]);if(v>=0&&v<=CFGK[k])o[k]=v}return Object.keys(o).length?o:undefined}
 function clean(o){
   if(!o||!Array.isArray(o.qs)||!o.qs.length)throw 0;
-  return{id:""+Date.now()+Math.floor(Math.random()*1e3),title:String(o.title||"Imported quiz").slice(0,80),th:cleanTh(o.th),
+  return{id:""+Date.now()+Math.floor(Math.random()*1e3),title:String(o.title||"Imported quiz").slice(0,80),th:cleanTh(o.th),cfg:cleanCfg(o.cfg),
     qs:o.qs.slice(0,100).map(q=>{
       const a=(Array.isArray(q.a)?q.a:[]).slice(0,8).map(x=>String(x||"").slice(0,100));
       while(a.length<2)a.push("");
       const ok=(x=>x.length?x:[0])([...new Set((Array.isArray(q.ok)?q.ok:[q.ok]).map(Number).filter(x=>x>=0&&x<a.length))]);
-      return{q:String(q.q||"").slice(0,200),img:/^data:image\//.test(q.img)?q.img:"",type:q.type=="text"?"text":"choice",a,ok,
+      return{q:String(q.q||"").slice(0,200),img:IMGOK(q.img)?q.img:"",ref:String(q.ref||"").slice(0,400),type:q.type=="text"?"text":"choice",a,ok,
         mode:q.mode=="any"||(q.mode!="all"&&ok.length<2)?"any":"all",cs:!!q.cs,
         txt:String(q.txt||"").slice(0,200),tol:Math.min(9,Math.max(0,Math.round(+q.tol)||0)),
         time:Math.min(300,Math.max(5,Math.round(+q.time)||20))}})};
@@ -774,10 +800,10 @@ function add(o){
 }
 function imp(f){if(f)f.text().then(t=>add(JSON.parse(t))).catch(()=>alert("That is not a valid quiz file."))}
 function share(id){
-  const g=load().find(x=>x.id==id),th=g.th||{},ni=g.qs.filter(q=>q.img).length,
+  const g=load().find(x=>x.id==id),th=g.th||{},ni=g.qs.filter(q=>/^data:/.test(q.img||"")).length,
   lost=[ni?tl("question images")+": "+ni:"",th.i?tl("background photo"):"",th.mus?tl("custom music"):"",th.fd?tl("imported font"):""].filter(Boolean);
   if(!confirm(tl("Share links don’t carry custom music, background photos, question images or imported fonts. Only the questions, answers, timings, colors and built-in fonts are sent. Use Export to keep everything.")+(lost.length?"\n\n"+tl("Left out of this link:")+" "+lost.join(", "):"")+"\n\n"+tl("Copy the link anyway?")))return;
-  const o={title:g.title,th:g.th&&{...g.th,i:"",mus:"",fd:"",fn:"",f:g.th.f==4?0:g.th.f},qs:g.qs.map(q=>({...q,img:""}))},
+  const o={title:g.title,cfg:g.cfg,th:g.th&&{...g.th,i:"",mus:"",fd:"",fn:"",f:g.th.f==4?0:g.th.f},qs:g.qs.map(q=>({...q,img:/^https:/.test(q.img||"")?q.img:""}))},
   u=location.href.split(/[?#]/)[0]+"#import="+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(
     ()=>alert("Link copied."),
@@ -805,6 +831,8 @@ function ed(){
     <div class="row" style="margin-bottom:8px">
       ${q.img?`<img src="${esc(q.img)}" alt="" style="height:70px;border-radius:8px"><button class="o s" onclick="cur.qs[${i}].img='';ed()">Remove image</button>`:""}
       <input type="file" accept="image/*" onchange="pic(${i},this.files[0])"><small>or paste with Ctrl+V</small></div>
+    <div class="row" style="margin-bottom:8px"><input placeholder="…or picture link (https://…)" value="${/^https:/.test(q.img||"")?esc(q.img):""}" onchange="const v=this.value.trim();if(!v||IMGOK(v)){cur.qs[${i}].img=v;ed()}else alert('That is not a valid https picture link.')"></div>
+    <label>📖 Reference or explanation, shown after the question<input placeholder="e.g. Geneza 5:25–27" value="${esc(q.ref||"")}" maxlength="400" oninput="cur.qs[${i}].ref=this.value"></label>
     ${q.type=="text"?`<label>Accepted answers, separated by commas<input value="${esc(q.txt)}" oninput="cur.qs[${i}].txt=this.value"></label>
       <label class="row" style="margin-top:8px"><input type="checkbox" ${q.cs?"checked":""} onchange="cur.qs[${i}].cs=this.checked"> Case sensitive</label>
       <label class="row" style="margin-top:8px">Allowed typos <input type="number" min="0" max="9" value="${q.tol??1}" oninput="cur.qs[${i}].tol=+this.value"> letters wrong, missing or extra</label>`
@@ -863,7 +891,7 @@ function saveQ(){
 function hostGame(id,rs){if(typeof Peer=="undefined")return alert("The game could not load. Check your internet and reload the page.");wake();
   const g=load().find(x=>x.id==id);if(!g)return alert("That quiz is no longer on this device.");
   CM=(g.th||{}).mus||"";
-  H={g,all:g.qs,ord:g.qs.map((_,i)=>i),i:-1,pid:0,ban:{},cfg:{shuf:0,speed:1,lb:1,chart:1,part:1,hint:0,time:0,streak:0,pen:0,lim:0,auto:0,emo:1,max:0,po:0,late:1,mus:CM?"custom":LS.getItem("qz_mus")||"upbeat"}};
+  H={g,all:g.qs,ord:g.qs.map((_,i)=>i),i:-1,pid:0,ban:{},cfg:{shuf:0,speed:1,lb:1,chart:1,part:1,hint:0,intro:3,time:0,streak:0,pen:0,lim:0,auto:0,emo:1,max:0,po:0,late:1,mus:CM?"custom":LS.getItem("qz_mus")||"upbeat"}};
   players={};
   /* players get a light theme right away (colors + built-in font); the background photo (shrunk) and a small imported font follow in a second message */
   const t=g.th;H.th=t?{...t,mus:"",i:"",fd:"",fn:"",f:t.f==4?0:t.f}:0;H.th2=0;
@@ -871,7 +899,8 @@ function hostGame(id,rs){if(typeof Peer=="undefined")return alert("The game coul
     const done=()=>{H.th2=(x.i||x.fd)?x:0};
     if(x.i){const im=new Image();im.onload=()=>{const s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);x.i=c.toDataURL("image/jpeg",.5);done()};im.onerror=()=>{x.i="";done()};im.src=x.i}else done()}
   /* phones get a smaller copy of each question picture (about a third of the data) */
-  H.sm={};g.qs.forEach((q,i)=>{if(!q.img)return;const im=new Image();im.onload=()=>{const s=Math.min(1,360/Math.max(im.width,im.height));if(s>=1&&q.img.length<4e4)return;const c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);const u=c.toDataURL("image/jpeg",.55);if(u.length<q.img.length)H.sm[i]=u};im.src=q.img});
+  H.sm={};g.qs.forEach((q,i)=>{if(!/^data:/.test(q.img||""))return;const im=new Image();im.onload=()=>{const s=Math.min(1,360/Math.max(im.width,im.height));if(s>=1&&q.img.length<4e4)return;const c=document.createElement("canvas");c.width=im.width*s;c.height=im.height*s;c.getContext("2d").drawImage(im,0,0,c.width,c.height);const u=c.toDataURL("image/jpeg",.55);if(u.length<q.img.length)H.sm[i]=u};im.src=q.img});
+  Object.assign(H.cfg,cleanCfg(g.cfg)||{});
   if(rs){Object.assign(H.cfg,rs.cfg||{});H.ord=rs.ord.filter(i=>i<g.qs.length);H.g={...g,qs:H.ord.map(i=>g.qs[i])};H.i=rs.i;H.pid=rs.pid||0;H.ban=rs.ban||{};H.rs=rs;
     rs.pl.forEach(x=>{players["old:"+x.id]={...x,c:{open:false,send(){}},ans:null}})}
   mst=H.cfg.mus;theme(g.th);mk(0,rs&&rs.code);
@@ -880,7 +909,7 @@ function hostGame(id,rs){if(typeof Peer=="undefined")return alert("The game coul
 const SNK="qz_live";
 function snap(){
   if(!H||!H.live)return;
-  try{LS.setItem(SNK,JSON.stringify({t:Date.now(),gid:H.g.id,title:H.g.title,code:H.code,cfg:H.cfg,ord:H.ord,i:H.i,st:H.st=="pause"?H.pst:H.st,pid:H.pid,ban:H.ban,
+  try{LS.setItem(SNK,JSON.stringify({t:Date.now(),gid:H.g.id,title:H.g.title,code:H.code,cfg:H.cfg,ord:H.ord,i:H.i,st:H.st=="pause"?H.pst:H.st=="intro"?"q":H.st,pid:H.pid,ban:H.ban,
     pl:Object.values(players).map(p=>({id:p.id,tk:p.tk,name:p.name,e:p.e,score:p.score,st:p.st||0}))}))}catch(e){}
 }
 function snapGet(){try{const s=JSON.parse(LS.getItem(SNK));return s&&Date.now()-s.t<6*3600e3&&s.st!="end"&&s.st!="lobby"&&load().some(x=>x.id==s.gid)?s:null}catch(e){return null}}
@@ -933,6 +962,7 @@ function lobby(){
   <details class="card" id="gs" style="text-align:left"><summary><b>Game settings</b></summary>
     ${ck("shuf","Shuffle question order")}${ck("speed","Faster answers earn more points")}${ck("streak","Streak bonus for answering correctly in a row")}
     ${ck("pen","Lose points for wrong answers")}${ck("lb","Show leaderboard after each question")}${ck("chart","Show answer results as a pie or bar chart")}${ck("part","Partial points for multi-select (picking extra wrong answers costs more)")}${ck("hint","Tell players how many answers to select")}${ck("auto","Go to the next question automatically")}${ck("emo","Allow player reactions")}${ck("late","Let latecomers join after the game has started")}
+    ${sel("intro","Announce the question type first",[[0,"Off"],[3,"3 seconds"],[5,"5 seconds"]])}
     ${sel("time","Time per question",[[0,"As set in the quiz"],...[10,20,30,60].map(t=>[t,t+" seconds for all"])])}
     ${sel("lim","Number of questions",[[0,"All"],5,10,20].map(t=>t.length?t:[t,t]))}
     ${sel("max","Player limit",[[0,"No limit"],...[10,25,50,75,100,150,200,300].map(t=>[t,t])])}
@@ -1040,15 +1070,26 @@ function onMsg(c,m){
   }
 }
 const pimg=()=>H.sm[H.ord[H.i]]||H.g.qs[H.i].img;
+/* what kind of question it is: one right answer / several right (pick any one) / pick all the right ones / type the answer */
+const qKind=q=>q.type=="text"?"text":q.ok.length<2?"one":q.mode=="all"?"all":"any",
+KIND={one:["☝️","One correct answer","Pick the one right answer"],any:["✌️","Several correct answers","Any of them is right – pick one"],
+ all:["☑️","Multiple choice","Select ALL the correct answers"],text:["⌨️","Typed answer","Write the answer on your phone"]},
+KSHORT={one:"Pick one answer",any:"Several are right – pick one",all:"Select all correct answers",text:"Type the answer"};
+function kindCard(k,need,i,n,sec,big){
+  const [ic,ti,sb]=KIND[k];
+  return `<div class="kc k-${k}${big?" kbig":""}"><p class="kn">Question ${i+1} of ${n}</p><div class="ki" aria-hidden="true">${ic}</div><h1>${ti}</h1><p class="ks">${sb}</p>${need?`<p class="kneed">There are ${need} correct answers</p>`:""}<div class="kbar"><i style="animation-duration:${sec}s"></i></div></div>`;
+}
+const kindBadge=(k,need)=>`<span class="kb k-${k}"><span aria-hidden="true">${KIND[k][0]}</span> ${k=="all"&&need?"Select "+need+" answers":KSHORT[k]}</span>`;
 /* the question as it is sent to phones: no image here (it follows in its own message), time = seconds left */
 function qMsg(left){
   const q=H.g.qs[H.i],mu=q.ok.length>1&&q.mode=="all";
-  return {t:"q",i:H.i,n:H.g.qs.length,q:q.q,a:q.type=="text"?[]:q.a,time:left,multi:mu,need:H.cfg.hint&&mu?q.ok.length:0,type:q.type,hasImg:!!q.img};
+  return {t:"q",i:H.i,n:H.g.qs.length,q:q.q,a:q.type=="text"?[]:q.a,time:left,multi:mu,need:H.cfg.hint&&mu?q.ok.length:0,type:q.type,k:qKind(q),hasImg:!!q.img};
 }
 /* a player who dropped (locked phone, bad wifi) or joined late: put them where the game is now */
 function resume(p){
   snd(p,{t:"cfg",emo:H.cfg.emo,po:H.cfg.po});
-  if(H.st=="q"){
+  if(H.st=="intro")snd(p,preMsg(Math.max(1,Math.ceil((H.iend-Date.now())/1000))));
+  else if(H.st=="q"){
     const q=H.g.qs[H.i],left=Math.max(1,Math.ceil(H.t-(Date.now()-H.t0)/1000));
     if(p.ans==null){snd(p,qMsg(left));q.img&&setTimeout(()=>H.st=="q"&&snd(p,{t:"qi",i:H.i,img:pimg()}),200)}else snd(p,{t:"wait"});
   }else if(H.st=="r"||H.st=="pause"){const r=rank();snd(p,{t:"back",s:p.score,r:r.indexOf(p)+1,n:r.length})}
@@ -1063,6 +1104,8 @@ function nextQ(){
     if(H.cfg.lim)H.ord=H.ord.slice(0,H.cfg.lim);
     H.g={...H.g,qs:H.ord.map(i=>H.all[i])};
     bc({t:"cfg",emo:H.cfg.emo,po:H.cfg.po});
+    /* the settings chosen in the lobby are remembered with the quiz for next time */
+    try{const a=load(),x=a.find(y=>y.id==H.g.id);if(x){x.cfg=cleanCfg(H.cfg);save(a)}}catch(e){}
   }
   H.i++;H.i>=H.g.qs.length?fin():ask();
 }
@@ -1083,7 +1126,18 @@ function cnt(){
   const e=$("#cnt");
   if(e&&H.st=="q")e.textContent=live().filter(p=>p.ans!=null).length+" / "+live().length+" answered";
 }
+/* "pre" = the announcement every screen shows for a few seconds before the question appears */
+const preMsg=sec=>{const q=H.g.qs[H.i],k=qKind(q);return{t:"pre",i:H.i,n:H.g.qs.length,k,need:H.cfg.hint&&k=="all"?q.ok.length:0,sec}};
 function ask(){
+  clearTimeout(H.it);
+  if(+H.cfg.intro>0&&H.st!="intro"){
+    const sec=+H.cfg.intro,m=preMsg(sec);
+    H.st="intro";H.iend=Date.now()+sec*1000;Object.values(players).forEach(p=>p.ans=null);
+    bc(m);sfx("pop");snap();
+    $("#host").innerHTML=kindCard(m.k,m.need,m.i,m.n,sec,1)+`<p class="row stk"><button class="g" onclick="ask()">▶ Show the question now</button><button class="o s" onclick="roster()">👥 Players</button><button class="o s" onclick="bigJoin('both')">🔳 Join code</button></p>`;
+    H.it=setTimeout(()=>{if(H.st=="intro")ask()},sec*1000);
+    return;
+  }
   H.st="q";
   const q=H.g.qs[H.i],n=H.g.qs.length,t=H.cfg.time||q.time,mu=q.ok.length>1&&q.mode=="all";
   H.t=t;Object.values(players).forEach(p=>p.ans=null);H.t0=Date.now();
@@ -1092,8 +1146,8 @@ function ask(){
   if(q.img){const i=H.i;setTimeout(()=>{if(H.st=="q"&&H.i==i)bc({t:"qi",i,img:pimg()})},150)}
   snap();
   $("#host").innerHTML=`<div class="bar"><i style="animation-duration:${t}s"></i></div>
-  <p>Question ${H.i+1} of ${n} ${q.type=="text"?'<span class="badge">type the answer</span>':mu?`<span class="badge">${H.cfg.hint?"select "+q.ok.length:"select all that apply"}</span>`:""}</p><h2>${esc(q.q)}</h2>
-  ${q.img?`<img src="${esc(q.img)}" alt="" style="max-width:100%;max-height:34vh;border-radius:14px">`:""}
+  <p>Question ${H.i+1} of ${n}</p><p>${kindBadge(qKind(q),H.cfg.hint&&mu?q.ok.length:0)}</p><h2>${esc(q.q)}</h2>
+  ${q.img?`<img src="${esc(q.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" style="max-width:100%;max-height:34vh;border-radius:14px">`:""}
   <div class="row" style="justify-content:space-between"><h1 id="tm">${t}</h1><span id="cnt"></span><span class="row">${musSel()}<button class="o s" onclick="roster()">👥 Players</button><button class="o s" onclick="bigJoin('both')">🔳 Join code</button><button class="o" onclick="reveal()">Skip</button></span></div>
   ${q.type=="text"?"<h3>Type your answer on your device</h3>":`<div class="grid">${opts(q)}</div>`}`;
   /* short grace period so answers sent in the last second still arrive */
@@ -1115,11 +1169,12 @@ function reveal(){
   const q=H.g.qs[H.i],tx=q.type=="text",c=q.a.map(()=>0),cf=H.cfg;
   Object.values(players).forEach(p=>grade(p,q,c,cf,H.t));
   const r=rank(),L=cf.lb?lb(5):0,hit=r.filter(p=>p.ok).length,ch=cf.chart?results(q,tx,q.ok.length>1&&q.mode=="all",c):"";
-  r.forEach((p,i)=>snd(p,{t:"r",ok:p.ok,f:p.f,got:p.ans!=null,d:p.d,s:p.score,r:i+1,n:r.length,ca:tx?q.txt:"",lb:L}));
+  r.forEach((p,i)=>snd(p,{t:"r",ok:p.ok,f:p.f,got:p.ans!=null,d:p.d,s:p.score,r:i+1,n:r.length,ca:tx?q.txt:q.ok.map(j=>q.a[j]).join(", "),ref:q.ref||"",lb:L}));
   r.forEach(p=>{if(p.th2){p.th2=0;snd(p,{t:"th",th:H.th2})}});
   snap();
   $("#host").innerHTML=`<h2>${esc(q.q)}</h2>
   ${tx?`<div class="card"><p>Accepted answers</p><h1>${esc(q.txt)}</h1><p>${hit} of ${r.length} got it right</p></div>${ch}`:ch||`<div class="grid">${opts(q,c)}</div>`}
+  ${q.ref?`<div class="refc"><span aria-hidden="true">📖</span><span>${esc(q.ref)}</span></div>`:""}
   ${L?'<h2>Leaderboard</h2><div id="lbd">'+board(5,0,1)+'</div>':""}
   <p class="row stk"><button class="g" onclick="nextQ()">${H.i+1<H.g.qs.length?"Next question":"Finish"}</button><button class="o s" onclick="roster()">👥 Players</button><button class="o s" onclick="bigJoin('both')">🔳 Join code</button>${musSel()}</p>`;
   if(cf.auto)H.at=setTimeout(()=>{if(H.st=="r")nextQ()},6000);
@@ -1168,7 +1223,7 @@ function fin(){
   LS.removeItem(SNK);
   $("#host").innerHTML=`<h1>Final results</h1>${podium(top)}${board(8,3)}<p><button class="g" onclick="endHost()">Done</button></p>`;
 }
-function endHost(){relayStop();if(H){H.live=0;clearInterval(H.hbi);clearInterval(H.pu);clearTimeout(H.at)}LS.removeItem(SNK);clearInterval(tk);peer&&peer.destroy();peer=0;home()}
+function endHost(){relayStop();if(H){H.live=0;clearTimeout(H.it);clearInterval(H.hbi);clearInterval(H.pu);clearTimeout(H.at)}LS.removeItem(SNK);clearInterval(tk);peer&&peer.destroy();peer=0;home()}
 
 /* ---------- solo test run: play a quiz alone on this device, nothing is hosted ---------- */
 /* Reuses the real player screens (pmsg) and the host's scoring (grade), so a test run behaves like a one-player game with the default settings. */
@@ -1177,7 +1232,7 @@ function solo(id){
   const g=load().find(x=>x.id==id);if(!g)return;
   clearInterval(tk);
   CM=(g.th||{}).mus||"";mst=CM?"custom":LS.getItem("qz_mus")||"upbeat";
-  SO={id,g,i:-1,right:0,st:"",p:{score:0,st:0},cfg:{speed:1,part:1,streak:0,pen:0,time:0}};
+  SO={id,g,i:-1,right:0,st:"",p:{score:0,st:0},cfg:{speed:1,part:1,streak:0,pen:0,time:0,intro:3}};
   $("#host").innerHTML="";
   pc={open:true,send:soloAns};over=0;emoOn=0;qt=0;
   theme(g.th);$("#sx").hidden=0;music(1);soloNext();
@@ -1186,10 +1241,13 @@ function soloNext(){
   if(!SO)return;
   SO.i++;
   if(SO.i>=SO.g.qs.length)return soloEnd();
-  const q=SO.g.qs[SO.i],t=SO.cfg.time||q.time;
-  SO.t=t;SO.t0=Date.now();SO.p.ans=null;SO.st="q";
-  pmsg({t:"q",i:SO.i,n:SO.g.qs.length,q:q.q,a:q.a,time:t,multi:q.ok.length>1&&q.mode=="all",need:0,type:q.type,img:q.img});
-  clock(t,soloReveal,1);
+  const q=SO.g.qs[SO.i],t=SO.cfg.time||q.time,i=SO.i,go=()=>{
+    if(!SO||SO.i!=i||SO.st!="pre")return;
+    SO.t=t;SO.t0=Date.now();SO.p.ans=null;SO.st="q";
+    pmsg({t:"q",i:SO.i,n:SO.g.qs.length,q:q.q,a:q.a,time:t,multi:q.ok.length>1&&q.mode=="all",need:0,type:q.type,k:qKind(q),img:q.img});
+    clock(t,soloReveal,1)};
+  SO.st="pre";
+  if(SO.cfg.intro){pmsg({t:"pre",i,n:SO.g.qs.length,k:qKind(q),need:0,sec:SO.cfg.intro});setTimeout(go,SO.cfg.intro*1000)}else go();
 }
 /* the player screen's send() lands here instead of going over the network */
 function soloAns(m){
@@ -1205,7 +1263,7 @@ function soloReveal(){
   const q=SO.g.qs[SO.i],p=SO.p;
   grade(p,q,q.a.map(()=>0),SO.cfg,SO.t);
   if(p.ok)SO.right++;
-  pmsg({t:"r",ok:p.ok,f:p.f,got:p.ans!=null,d:p.d,s:p.score,r:1,n:0,ca:q.type=="text"?q.txt:q.ok.map(j=>q.a[j]).join(", "),lb:0});
+  pmsg({t:"r",ok:p.ok,f:p.f,got:p.ans!=null,d:p.d,s:p.score,r:1,n:0,ca:q.type=="text"?q.txt:q.ok.map(j=>q.a[j]).join(", "),ref:q.ref||"",lb:0});
   $("#play").insertAdjacentHTML("beforeend",`<p><button class="g" onclick="soloNext()">${SO.i+1<SO.g.qs.length?"Next question":"Finish"}</button></p>`);
 }
 function soloEnd(){
@@ -1341,23 +1399,25 @@ function pmsg(m){
   else if(m.t=="dup"){over=1;clearInterval(tk);music(0);pscr('<div style="font-size:4rem">📱</div><h2>You’re playing on another tab or phone</h2><p>Only one screen can play for you at a time.</p><p class="row" style="justify-content:center"><button class="g" onclick="playHere()">Play on this screen</button><button class="o" onclick="leave()">Home</button></p>')}
   else if(m.t=="in"){qt=m.po?0:1;if(m.mus)mst=m.mus;theme(cleanTh(m.th));sfx("join");music(1);pscr(`<div style="animation:bounce .6s">${av(em,112)}</div><h2>You’re in, ${esc(m.name)}!</h2><p>Watch the host screen…</p>`)}
   else if(m.t=="back"){clearInterval(tk);pscr(`<div style="animation:bounce .6s">${av(em,112)}</div><h2>You’re back!</h2><p>${m.s} total${m.n?` · place ${m.r} of ${m.n}`:""}</p><p>Waiting for the next question…</p>`)}
-  else if(m.t=="qi"){if(m.i==curQ){const e=$("#qimg");if(e)e.innerHTML=`<img src="${esc(m.img)}" alt="" style="max-width:100%;max-height:30vh;border-radius:14px">`}}
+  else if(m.t=="qi"){if(m.i==curQ){const e=$("#qimg");if(e)e.innerHTML=`<img src="${esc(m.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" style="max-width:100%;max-height:30vh;border-radius:14px">`}}
+  else if(m.t=="pre"){curQ=m.i;pend=0;clearInterval(tk);sfx("pop");pscr(kindCard(m.k,m.need,m.i,m.n,m.sec))}
   else if(m.t=="q"){
     curQ=m.i;
     /* an answer that was sent while the link was dying is sent again automatically */
     if(pend&&pend.i==m.i){const a=pend.a;pend=0;sendA(a);return}
     pend=0;pick=[];multi=m.multi;sfx("pop");
     pscr(`<div class="bar"><i style="animation-duration:${m.time}s"></i></div><p>Question ${m.i+1} of ${m.n}</p><h1 id="tm">${m.time}</h1><h3>${esc(m.q)}</h3>
-    <div id="qimg">${m.img?`<img src="${esc(m.img)}" alt="" style="max-width:100%;max-height:30vh;border-radius:14px">`:""}</div>
+    <div id="qimg">${m.img?`<img src="${esc(m.img)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" style="max-width:100%;max-height:30vh;border-radius:14px">`:""}</div>
+    <p>${kindBadge(m.k||(m.type=="text"?"text":m.multi?"all":"one"),m.need)}</p>
     ${m.type=="text"?`<p><input id="ta" maxlength="40" autocomplete="off" placeholder="Type your answer" style="font-size:1.4rem;text-align:center" onkeydown="if(event.key=='Enter')sendT()"></p><button class="g" onclick="sendT()">Submit answer</button>`
-    :`${m.multi?`<p><span class="badge">${m.need?"select "+m.need:"select all that apply"}</span></p>`:""}
-    <div class="grid">${m.a.map((t,j)=>t.trim()?`<button class="opt c${j}" id="o${j}" style="animation-delay:${j*.07}s" onclick="tap(${j})"><span class="l">${LT[j]}</span><span>${esc(t)}</span></button>`:"").join("")}</div>
+    :`<div class="grid">${m.a.map((t,j)=>t.trim()?`<button class="opt c${j}" id="o${j}" style="animation-delay:${j*.07}s" onclick="tap(${j})"><span class="l">${LT[j]}</span><span>${esc(t)}</span></button>`:"").join("")}</div>
     ${m.multi?'<p><button class="g" onclick="submit()">Submit answer</button></p>':""}`}`);
     clock(m.time);
   }else if(m.t=="r"){
     pend=0;clearInterval(tk);sfx(m.ok?"ok":m.f>0?"pop":"no");try{navigator.vibrate&&navigator.vibrate(m.ok?60:[30,50,30])}catch(e){}
     pscr(`<div class="${m.ok?"good":m.f>0?"part":"bad"}"><div style="font-size:5rem;animation:${m.ok||m.f>0?"bounce":"shake"} .6s">${m.ok?"🎉":m.f>0?"🙂":m.got?"💥":"⏰"}</div>
     <h1>${m.ok?"Correct!":m.f>0?"Partly right":m.got?"Not quite":"Too slow"}</h1>${m.ca&&!m.ok?`<p>Answer: <b>${esc(m.ca)}</b></p>`:""}<h2>${m.d>0?"+":""}${m.d} points</h2><p>${av(em,30)} ${m.s} total${m.n?` · place ${m.r} of ${m.n}`:""}</p></div>
+    ${m.ref?`<div class="refc"><span aria-hidden="true">📖</span><span>${esc(m.ref)}</span></div>`:""}
     ${m.lb?"<h3>Leaderboard</h3>"+rows(m.lb):""}`);
   }else if(m.t=="end"){
     over=1;pend=0;clearInterval(tk);music(0);m.r==1&&m.s>0?(sfx("win"),confetti()):sfx("end");
@@ -1712,6 +1772,24 @@ Copy the link anyway?|Copiezi linkul oricum?
 Test finished|Test încheiat
 Play again|Joacă din nou
 Back to quizzes|Înapoi la quizuri
+📖 Reference or explanation, shown after the question|📖 Referință sau explicație, afișată după întrebare
+…or picture link (https://…)|…sau link către o poză (https://…)
+That is not a valid https picture link.|Acesta nu este un link https valid către o poză.
+One correct answer|Un singur răspuns corect
+Pick the one right answer|Alege răspunsul corect
+Several correct answers|Mai multe răspunsuri corecte
+Any of them is right – pick one|Oricare dintre ele e bun – alege unul
+Multiple choice|Alegere multiplă
+Select ALL the correct answers|Bifează TOATE răspunsurile corecte
+Typed answer|Răspuns scris
+Write the answer on your phone|Scrie răspunsul pe telefon
+Pick one answer|Alege un răspuns
+Several are right – pick one|Mai multe sunt bune – alege unul
+Select all correct answers|Bifează toate răspunsurile corecte
+Type the answer|Scrie răspunsul
+▶ Show the question now|▶ Arată întrebarea acum
+Announce the question type first|Anunță mai întâi tipul întrebării
+Off|Oprit
 Code + QR|Cod + QR
 QR only|Doar QR
 Code only|Doar codul
@@ -1769,6 +1847,9 @@ const RU=[
 [/^Restart question (\d+)$/,m=>"Reia întrebarea "+m[1]],
 [/^The game you were hosting on this device was interrupted \((\d+) players, question (\d+)\)\.$/,m=>`Jocul pe care îl găzduiai pe acest dispozitiv a fost întrerupt (${m[1]} jucători, întrebarea ${m[2]}).`],
 [/^(\d+) via backup connection$/,m=>m[1]+" prin conexiunea de rezervă"],
+[/^There are (\d+) correct answers$/,m=>`Sunt ${m[1]} răspunsuri corecte`],
+[/^Select (\d+) answers$/,m=>`Bifează ${m[1]} răspunsuri`],
+[/^(\d+) seconds$/,m=>m[1]+" secunde"],
 [/^Kick (.*) from the game\?$/,m=>`Elimini ${m[1]} din joc?`],
 [/^Question (\d+) is incomplete\. Add the question text and (.*)$/,m=>`Întrebarea ${m[1]} este incompletă. Adaugă textul întrebării și ${tr(m[2])}`]];
 const tr=k=>Object.hasOwn(RO,k)?RO[k]:(RU.map(([r,f])=>{const m=k.match(r);return m&&f(m)}).find(Boolean)||k),
