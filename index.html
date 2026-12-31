@@ -295,7 +295,7 @@ button{font-weight:800}
 </div>
 <div id="emo" hidden></div>
 <button id="sx" class="o s" hidden onclick="soloExit()">✕ Exit test</button>
-<div id="ver" translate="no">v2.3</div>
+<div id="ver" translate="no">v2.4</div>
 <main>
 <section id="menu" class="mid"></section>
 
@@ -822,12 +822,13 @@ function ed(){
   $("#qs").innerHTML=cur.qs.map((q,i)=>`<div class="card" onpointerdown="fq=${i}" onfocusin="fq=${i}">
     <div class="row"><button class="o s" onclick="cur.qs[${i}].c=!cur.qs[${i}].c;ed()" aria-label="Collapse or expand">${q.c?"▸":"▾"}</button><b>${i+1}</b>
       <input placeholder="Question" value="${esc(q.q)}" oninput="cur.qs[${i}].q=this.value">
-      ${q.c?`<small>${ind(q)} · ${q.time}s</small>`:""}</div>
+      ${q.c?`<small>${ind(q)} · ${q.time}s</small><button class="o s" title="Test this question" aria-label="Test this question" onclick="testQ(${i})">▶</button>`:""}</div>
     ${q.c?"":`<div class="row" style="margin:8px 0">
       <select style="width:auto" onchange="cur.qs[${i}].type=this.value;ed()"><option value="choice">Pick an answer</option><option value="text" ${q.type=="text"?"selected":""}>Type the answer</option></select>
       <span class="badge" id="mb${i}">${ind(q)}</span>${q.type!="text"&&q.ok.length>1?`<select style="width:auto" onchange="cur.qs[${i}].mode=this.value;ed()"><option value="any">Any ticked is right</option><option value="all" ${q.mode=="all"?"selected":""}>All ticked required</option></select>`:""}
       <label class="row" style="gap:4px"><input type="number" min="5" max="300" value="${q.time}" oninput="cur.qs[${i}].time=+this.value"> sec</label>
-      <button class="r s" style="margin-left:auto" onclick="cur.qs.splice(${i},1);ed()">Delete</button></div>
+      <button class="s" style="margin-left:auto" onclick="testQ(${i})">▶ Test this question</button>
+      <button class="r s" onclick="cur.qs.splice(${i},1);ed()">Delete</button></div>
     <div class="row" style="margin-bottom:8px">
       ${q.img?`<img src="${esc(q.img)}" alt="" style="height:70px;border-radius:8px"><button class="o s" onclick="cur.qs[${i}].img='';ed()">Remove image</button>`:""}
       <input type="file" accept="image/*" onchange="pic(${i},this.files[0])"><small>or paste with Ctrl+V</small></div>
@@ -1228,11 +1229,11 @@ function endHost(){relayStop();if(H){H.live=0;clearTimeout(H.it);clearInterval(H
 /* ---------- solo test run: play a quiz alone on this device, nothing is hosted ---------- */
 /* Reuses the real player screens (pmsg) and the host's scoring (grade), so a test run behaves like a one-player game with the default settings. */
 let SO=0;
-function solo(id){
-  const g=load().find(x=>x.id==id);if(!g)return;
+function solo(id,one){
+  const g=one||load().find(x=>x.id==id);if(!g)return;
   clearInterval(tk);
   CM=(g.th||{}).mus||"";mst=CM?"custom":LS.getItem("qz_mus")||"upbeat";
-  SO={id,g,i:-1,right:0,st:"",p:{score:0,st:0},cfg:{speed:1,part:1,streak:0,pen:0,time:0,intro:3}};
+  SO={id,g,one,i:-1,right:0,st:"",p:{score:0,st:0},cfg:{speed:1,part:1,streak:0,pen:0,time:0,intro:3}};
   $("#host").innerHTML="";
   pc={open:true,send:soloAns};over=0;emoOn=0;qt=0;
   theme(g.th);$("#sx").hidden=0;music(1);soloNext();
@@ -1270,9 +1271,19 @@ function soloEnd(){
   SO.st="end";clearInterval(tk);music(0);$("#sx").hidden=1;
   const p=SO.p,n=SO.g.qs.length;
   if(p.score>0){sfx("win");confetti()}else sfx("end");
-  pscr(`<h1>Test finished</h1><div style="animation:bounce .6s">${av(em,112)}</div><h2>${p.score} points</h2><p>You got ${SO.right} of ${n} right</p><p class="row" style="justify-content:center"><button class="g" onclick="solo('${SO.id}')">Play again</button><button class="o" onclick="soloExit()">Back to quizzes</button></p>`);
+  pscr(SO.one?`<h1>Test finished</h1><h2>${SO.right?"✅ Correct":"❌ Not quite"}</h2><p class="row" style="justify-content:center"><button class="g" onclick="solo(0,SO.one)">Test it again</button><button class="o" onclick="soloExit()">Back to the editor</button></p>`
+    :`<h1>Test finished</h1><div style="animation:bounce .6s">${av(em,112)}</div><h2>${p.score} points</h2><p>You got ${SO.right} of ${n} right</p><p class="row" style="justify-content:center"><button class="g" onclick="solo('${SO.id}')">Play again</button><button class="o" onclick="soloExit()">Back to quizzes</button></p>`);
 }
-function soloExit(){clearInterval(tk);music(0);SO=0;pc=0;$("#sx").hidden=1;home()}
+function soloExit(){const one=SO&&SO.one;clearInterval(tk);music(0);SO=0;pc=0;$("#sx").hidden=1;if(one){show("edit");ed()}else home()}
+/* editor: play just this one question, exactly as players will see it (unsaved changes included) */
+function testQ(i){
+  const q=cur.qs[i];if(!q)return;
+  const text=q.type=="text";
+  if(!q.q.trim()||(text?!acc(q).length:q.a.filter(x=>x.trim()).length<2||!q.ok.length||q.ok.some(j=>!q.a[j].trim())))
+    return alert("Question "+(i+1)+" is incomplete. Add the question text and "+(text?"at least one accepted answer.":"at least 2 answers, with every ticked answer filled in."));
+  q.time=Math.min(300,Math.max(5,Math.round(q.time)||20));
+  solo(0,{title:cur.title,th:cur.th,qs:[JSON.parse(JSON.stringify(q))]});
+}
 
 /* ---------- player ---------- */
 let JC=0;
@@ -1772,6 +1783,12 @@ Copy the link anyway?|Copiezi linkul oricum?
 Test finished|Test încheiat
 Play again|Joacă din nou
 Back to quizzes|Înapoi la quizuri
+▶ Test this question|▶ Testează întrebarea
+Test this question|Testează întrebarea
+Test it again|Testează din nou
+Back to the editor|Înapoi la editor
+✅ Correct|✅ Corect
+❌ Not quite|❌ Greșit
 📖 Reference or explanation, shown after the question|📖 Referință sau explicație, afișată după întrebare
 …or picture link (https://…)|…sau link către o poză (https://…)
 That is not a valid https picture link.|Acesta nu este un link https valid către o poză.
